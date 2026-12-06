@@ -16,3 +16,6 @@ venv/
 # Arquivos do sistema
 .DS_Store
 Thumbs.db
+
+# Notebook de testes por iteração (não versionar)
+vns_vnd_iteracoes.ipynb
