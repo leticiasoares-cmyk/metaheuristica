@@ -1,0 +1,3 @@
+Semente,Custo inicial,Custo final,Tempo (s),Tempo até o best (s),Iterações,Viável,Inst,MH
+0,525697,331982,300.03511929512024,300.0319567546845,1,True,I_300,VNS_primeira
+1,525697,331237,300.02968072891235,300.0288600502014,1,True,I_300,VNS_primeira
