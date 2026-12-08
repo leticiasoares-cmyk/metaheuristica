@@ -1,5 +1,0 @@
-Semente,Custo inicial,Custo final,Tempo (s),Tempo até o best (s),Iterações,Viável,Inst,MH,Critério,k_max (config),k_max
-0,369911,115892,200.1714358329773,200.17088084602355,1,True,I_200,VNSVND_fech_melhor,melhor,0.2,96
-1,369911,113810,200.22749066352844,200.22638409614564,1,True,I_200,VNSVND_fech_melhor,melhor,0.2,96
-0,369911,277601,200.05180978775024,200.05073678970336,1,True,I_200,VNSVND_fech_primeira,primeira,0.2,96
-1,369911,261435,200.03125619888306,200.03023838996887,1,True,I_200,VNSVND_fech_primeira,primeira,0.2,96
