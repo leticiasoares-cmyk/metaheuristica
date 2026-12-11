@@ -11,12 +11,12 @@ versão de múltiplas fontes, com pares de clientes conflitantes que não podem 
 |---|---|---|---|
 | Apenas VNS | Ponto a ponto | `vns_vnd.ipynb` | Solução inicial gulosa; agitação (realoca k clientes ao acaso) + busca local por swap |
 | VNS + VND | Ponto a ponto | `vns_vnd.ipynb` | Igual ao anterior, mas a busca local é um VND com duas vizinhanças: realocação e swap |
-| ACO (Ant System) | Populacional | `ACO_teste.ipynb` | Cada formiga constrói uma solução escolhendo, por roleta, a facilidade de cada cliente com base no feromônio e na heurística (1/custo de transporte); todas as formigas depositam feromônio |
+| ACO (Ant System) | Populacional | `aco/aco.ipynb` | Cada formiga constrói uma solução escolhendo, por roleta, a facilidade de cada cliente com base no feromônio e na heurística (1/custo de transporte); as formigas completas depositam feromônio |
 
 - As buscas locais do VNS podem usar **melhor melhoria** ou **primeira melhoria** (parâmetro `criterio`).
 - O `k_max` do VNS pode ser fixo (inteiro) ou uma fração do número de clientes da instância.
-- Os parâmetros do ACO (número de formigas, α, β, ρ, Q, τ0) seguem os slides da disciplina e ficam na célula de configuração.
-- O valor ótimo de referência é calculado por um modelo exato de programação inteira (`scipy`), usado apenas no gráfico de sensibilidade para medir o gap.
+- Os parâmetros do ACO (número de formigas, α, β, ρ, Q, τ0) seguem o Tema 12 e são configurados no módulo aco/nucleo.py e no executor.
+- O valor ótimo de referência é calculado por um modelo exato de programação inteira (`scipy`), também disponível para certificar a toy no notebook ACO.
 
 ## Regras do experimento
 
@@ -31,7 +31,7 @@ versão de múltiplas fontes, com pares de clientes conflitantes que não podem 
 ```
 metaheuristica/
 ├── vns_vnd.ipynb          # VNS e VNS + VND: métodos, experimento oficial e gráfico de sensibilidade
-├── ACO_teste.ipynb        # ACO: método e experimento oficial
+├── aco/aco.ipynb        # ACO: método e experimento oficial
 ├── instancias/
 │   └── reais/             # as 13 instâncias (.txt), nomeadas pelo número de facilidades (I_10, I_20, I_50, ...)
 ├── saida_vns/             # resultados do VNS (CSVs e figuras)
@@ -40,8 +40,60 @@ metaheuristica/
 └── README.md
 ```
 
-Cada notebook é independente: as células comuns (leitura da instância, cálculo de custo, verificação de viabilidade
-e solução gulosa) estão repetidas nos dois, então cada um pode ser executado sozinho.
+O notebook VNS/VND permanece independente. O ACO usa o mesmo modelo e reproduz
+o construtivo até a seção 2.2, sem a alocação alternativa do Bruno.
+
+### Executar o ACO
+
+Execute os comandos a partir da raiz deste clone, com as dependências de
+[requirements.txt](requirements.txt) instaladas. O [notebook ACO](aco/aco.ipynb)
+valida a toy e não inicia produção ao executar todas as células.
+
+```shell
+python -m aco --protocolo calibracao --jobs 3 --retomar
+```
+
+A calibração testa I_50, I_400 e I_1000 por padrão. Use `--instancias` para
+trocar as referências e `--segundos 30` para uma triagem curta, separada da
+calibração com orçamento padrão. São 12 rodadas por referência: três valores de
+ρ, duas colônias e duas sementes comuns, com α=β=1. Na pasta impressa ao fim,
+abra `comparacao_calibracao.csv` para comparar custos médios **dentro de cada
+instância**. Confira os dois custos em `resultados_rodadas.csv` e as gerações
+antes de escolher; em empate prático prefira a colônia menor. Pilotos antigos
+com apenas uma colônia não substituem essa comparação.
+
+Crie `saida_aco/parametros_calibrados.json` e informe **um par escolhido por
+referência**. Exemplo apenas de formato (não são resultados de calibração):
+
+```json
+{
+  "I_50": {"rho": 0.5, "colonia": 6},
+  "I_400": {"rho": 0.5, "colonia": 12},
+  "I_1000": {"rho": 0.5, "colonia": 24}
+}
+```
+
+O executor usa o ρ da referência mais próxima em número de clientes (empate:
+menor referência) e interpola o tamanho da colônia, arredondando ao inteiro
+mais próximo. Fora do intervalo usa o extremo mais próximo; o teto é 24.
+Os valores efetivos por instância ficam no manifesto da campanha.
+
+```shell
+python -m aco --protocolo grade --jobs 4 --parametros saida_aco/parametros_calibrados.json --retomar
+```
+
+O modo `grade` roda dois testes por par (0,5;1), (1;0,5), (1;1), (2;1) e
+(1;2), com sementes 0 a 9 na ordem indicada. ρ e colônia não mudam nas dez
+rodadas de uma instância. Consulte `comparacao_pares.csv` na pasta da campanha
+para ler a média por par; o resumo geral mistura os cinco pares.
+
+Em [saida_aco/](saida_aco/), pilotos ficam separados das campanhas completas.
+Cada rodada salva solução esparsa em base zero, trajetória de melhoras, chave
+de reprodução e tempos. A retomada confere o resumo e revalida a solução;
+rodadas interrompidas recomeçam com a mesma semente. Os CSVs na raiz são
+substituídos só depois de concluir a campanha oficial. A métrica de gravação
+inclui solução e resumo, excluindo a escrita do pequeno marcador final.
+O desvio é amostral; “Gap” compara BIni com Best, não com o ótimo.
 
 ### Arquivos de saída
 
@@ -51,13 +103,13 @@ e solução gulosa) estão repetidas nos dois, então cada um pode ser executado
 | `tabela_resumo.csv` | Tabela final por instância e método (BIni, Best, Gap, Max, AvgV, StdV, AvgT) |
 | `sensibilidade_kmax_tempo_<instância>_semente<s>.png` | Gráfico do gap em relação ao ótimo ao longo do tempo para vários `k_max` (só no VNS) |
 
-## Como executar
+## Como executar o VNS/VND
 
 1. Instale as bibliotecas:
    ```
    pip install -r requirements.txt
    ```
-2. Abra o notebook desejado (`vns_vnd.ipynb` ou `ACO_teste.ipynb`) no Jupyter ou no VS Code.
+2. Abra o notebook desejado (`vns_vnd.ipynb`) no Jupyter ou no VS Code.
 3. Na célula de configuração do experimento, escolha:
    - `INSTANCIAS_ESCOLHIDAS`: lista com os nomes das instâncias a rodar (ex.: `["I_50", "I_100"]`); lista vazia roda todas;
    - `METODOS_EXPERIMENTO`: os métodos e seus parâmetros;
