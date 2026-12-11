@@ -1,5 +1,0 @@
-Instância,Clientes,Facilidades,Método,Busca local,Critério,Fração k_max,k_max,k_passo,Semente,Custo inicial (BIni),Custo 1ª busca local,Custo final,Abertas,Iterações,Melhorias,Tempo até a melhor (s),Tempo total (s),Viável
-I_50,115,50,VNS_abertas,trocar,melhor,0.1,5,1,0,93805,43649,30636,27,5905,17,47.012,50.0,True
-I_50,115,50,VNS_abertas,trocar,melhor,0.1,5,1,1,93805,43649,30545,28,5291,17,11.404,50.0,True
-I_50,115,50,VNSVND_abertas,vnd,melhor,0.1,5,1,0,93805,33683,30506,25,3284,8,14.934,50.0,True
-I_50,115,50,VNSVND_abertas,vnd,melhor,0.1,5,1,1,93805,33683,30234,25,3233,15,33.597,50.0,True

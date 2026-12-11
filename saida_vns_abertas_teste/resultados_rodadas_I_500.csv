@@ -1,0 +1,7 @@
+Instância,Clientes,Facilidades,Método,Busca local,Critério,Fração k_max,k_max,k_passo,Semente,Custo inicial (BIni),Custo 1ª busca local,Custo final,Abertas,Iterações,Melhorias,k das melhorias,Iterações por k,Vizinhanças visitadas,Tempo até a melhor (s),Tempo total (s),Viável
+I_500,1277,500,VNSVND_abertas,vnd,melhor,0.1,50,10,0,979754,217359,208116,254,15,2,10 10,10:5 20:3 30:3 40:2 50:2,5/5,119.598,500.26,True
+I_500,1277,500,VNSVND_abertas,vnd,melhor,0.1,50,10,1,979754,217359,206934,255,15,4,10 10 20 20,10:6 20:4 30:2 40:2 50:1,5/5,386.198,500.25,True
+I_500,1277,500,VNSVND_10viz,vnd,melhor,0.1,50,5,0,979754,217359,206615,253,17,7,5 5 5 5 5 5 20,5:8 10:2 15:2 20:2 25:1 30:1 35:1,7/10,292.658,500.33,True
+I_500,1277,500,VNSVND_10viz,vnd,melhor,0.1,50,5,1,979754,217359,207414,254,22,4,5 5 5 5,5:6 10:2 15:2 20:2 25:2 30:2 35:2 40:2 45:1 50:1,10/10,155.979,500.07,True
+I_500,1277,500,VNSVND_primeira,vnd,primeira,0.1,50,10,0,979754,216895,209654,251,27,6,10 10 10 10 10 20,10:10 20:5 30:4 40:4 50:4,5/5,196.58,500.08,True
+I_500,1277,500,VNSVND_primeira,vnd,primeira,0.1,50,10,1,979754,216895,208759,252,39,6,10 10 10 10 10 50,10:12 20:7 30:7 40:7 50:6,5/5,323.079,500.07,True

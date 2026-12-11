@@ -1,0 +1,7 @@
+Instância,Clientes,Facilidades,Método,Busca local,Critério,Fração k_max,k_max,k_passo,Semente,Custo inicial (BIni),Custo 1ª busca local,Custo final,Abertas,Iterações,Melhorias,k das melhorias,Iterações por k,Vizinhanças visitadas,Tempo até a melhor (s),Tempo total (s),Viável
+I_250,601,250,VNSVND_abertas,vnd,melhor,0.1,25,5,0,485776,120590,112796,122,160,10,5 5 10 5 10 5 5 5 5 20,5:39 10:32 15:30 20:30 25:29,5/5,78.18,250.06,True
+I_250,601,250,VNSVND_abertas,vnd,melhor,0.1,25,5,1,485776,120590,114445,126,104,9,5 5 5 20 5 5 20 15 10,5:27 10:21 15:20 20:19 25:17,5/5,197.859,250.07,True
+I_250,601,250,VNSVND_10viz,vnd,melhor,0.1,25,2,0,485776,120590,112645,128,70,11,2 2 4 4 2 2 2 2 6 2 2,2:16 4:8 6:6 8:5 10:5 12:5 14:5 16:4 18:4 20:4 22:4 24:4,12/12,135.856,250.06,True
+I_250,601,250,VNSVND_10viz,vnd,melhor,0.1,25,2,1,485776,120590,113909,125,71,9,2 2 2 2 2 2 14 22 14,2:13 4:7 6:7 8:7 10:6 12:6 14:6 16:4 18:4 20:4 22:4 24:3,12/12,142.334,250.07,True
+I_250,601,250,VNSVND_primeira,vnd,primeira,0.1,25,5,0,485776,118918,113366,126,50,7,5 5 5 10 10 10 15,5:15 10:12 15:9 20:7 25:7,5/5,190.228,250.06,True
+I_250,601,250,VNSVND_primeira,vnd,primeira,0.1,25,5,1,485776,118918,114734,128,49,4,5 5 15 5,5:13 10:10 15:10 20:8 25:8,5/5,175.005,250.06,True
