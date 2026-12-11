@@ -62,6 +62,9 @@ instância**. Confira os dois custos em `resultados_rodadas.csv` e as gerações
 antes de escolher; em empate prático prefira a colônia menor. Pilotos antigos
 com apenas uma colônia não substituem essa comparação.
 
+Para a estratégia adotada, os valores escolhidos e o piloto complementar
+com evaporação fixa, consulte [Calibração do ACO](saida_aco/calibracao.md).
+
 Crie `saida_aco/parametros_calibrados.json` e informe **um par escolhido por
 referência**. Exemplo apenas de formato (não são resultados de calibração):
 

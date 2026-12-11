@@ -134,6 +134,11 @@ def executar_instancia(tarefa):
     if protocolo == "calibracao":
         grade = [(s, replace(cfg, rho=r)) for r in (0.2, 0.5, 0.8) for cfg in configs[:2]
                  for s in (101, 102)]
+    elif protocolo == "colonia":
+        orcamento = limite if limite is not None else (60 if nome == "I_1000" else 30)
+        tamanhos = (6, 12, 18) if nome == "I_50" else (6, 12, 18, 24)
+        grade = [(s, replace(configs[0], rho=parametros["rho"], colonia=tamanho))
+                 for tamanho in tamanhos for s in (101, 102)]
     elif protocolo == "escala":
         grade = [(101, configs[1])]
     elif protocolo == "fixo":
@@ -196,13 +201,13 @@ def tabelas(resultados):
 
 def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
              retomar=True, saida=SAIDA, parametros=None):
-    if protocolo not in ("grade", "fixo", "calibracao", "escala"):
+    if protocolo not in ("grade", "fixo", "calibracao", "escala", "colonia"):
         raise ValueError("Protocolo desconhecido")
     if jobs < 1 or not 0 < rho <= 1 or (segundos is not None and not 0 < segundos < float("inf")):
         raise ValueError("Concorrência, evaporação ou tempo inválido")
     reais = sorted((RAIZ/"instancias/reais").glob("I_*.txt"),
                    key=lambda p: int(p.stem[2:]), reverse=True)
-    if not instancias and protocolo == "calibracao":
+    if not instancias and protocolo in ("calibracao", "colonia"):
         instancias = REFERENCIAS
     fontes = {p.stem:p for p in reais}
     fontes["toy"] = RAIZ/"instancias/toy/toy.txt"
@@ -213,10 +218,11 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
                           key=lambda p: 0 if p.stem=="toy" else int(p.stem[2:]), reverse=True)
     else:
         arquivos = reais
-    if protocolo == "grade" and parametros is None:
-        raise ValueError("O protocolo grade exige --parametros com as referências calibradas")
-    if protocolo != "grade" and parametros is not None:
-        raise ValueError("--parametros é usado apenas no protocolo grade")
+    usa_parametros = protocolo in ("grade", "colonia")
+    if usa_parametros and parametros is None:
+        raise ValueError(f"O protocolo {protocolo} exige --parametros com as referências calibradas")
+    if not usa_parametros and parametros is not None:
+        raise ValueError("--parametros é usado apenas nos protocolos grade e colonia")
     efetivos = parametros_por_instancia(parametros, fontes, arquivos) if parametros else {}
     oficial = arquivos == reais and segundos is None and protocolo in ("grade","fixo")
     manifesto = dict(protocolo=protocolo, jobs=jobs, rho=rho, segundos=segundos, parametros=efetivos,
@@ -233,14 +239,15 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
         with ProcessPoolExecutor(max_workers=min(jobs,len(tarefas))) as pool:
             resultados = [r for grupo in pool.map(executar_instancia, tarefas) for r in grupo]
         df, resumo = tabelas(resultados)
-        grupos = {"calibracao": ["Inst", "rho", "colonia"], "grade": ["Inst", "alfa", "beta"]}
+        grupos = {"calibracao": ["Inst", "rho", "colonia"], "colonia": ["Inst", "rho", "colonia"],
+                  "grade": ["Inst", "alfa", "beta"]}
         if protocolo in grupos:
             comparacao = df.groupby(grupos[protocolo], sort=False).agg(
                 rodadas=("Custo final", "size"), melhor=("Custo final", "min"),
                 media=("Custo final", "mean"), desvio=("Custo final", "std"),
-                geracoes_medias=("Gerações", "mean"),
+                geracoes_medias=("Gerações", "mean"), avaliacoes_s_media=("avaliacoes_s", "mean"),
                 primeira_atualizacao_media_s=("primeira_atualizacao_s", "mean")).reset_index()
-            nome = "comparacao_calibracao.csv" if protocolo == "calibracao" else "comparacao_pares.csv"
+            nome = "comparacao_pares.csv" if protocolo == "grade" else "comparacao_calibracao.csv"
             atomico(destino/nome, comparacao.to_csv(index=False))
         for pasta in ([destino, Path(saida)] if oficial else [destino]):
             atomico(pasta/"resultados_rodadas.csv", df.to_csv(index=False))
@@ -250,11 +257,11 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--protocolo", choices=["grade","fixo","calibracao","escala"], default="grade")
+    parser.add_argument("--protocolo", choices=["grade","fixo","calibracao","escala","colonia"], default="grade")
     parser.add_argument("--instancias", nargs="+")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--rho", type=float, default=0.5)
-    parser.add_argument("--parametros", type=Path, help="JSON de referências calibradas para o protocolo grade")
+    parser.add_argument("--parametros", type=Path, help="JSON de referências para grade ou colonia")
     parser.add_argument("--segundos", type=float, help="Orçamento de piloto; nunca publica como oficial")
     parser.add_argument("--retomar", action="store_true", default=True, help="Pula resultados íntegros (padrão)")
     print(campanha(**vars(parser.parse_args())))
