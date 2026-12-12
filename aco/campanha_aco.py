@@ -175,6 +175,8 @@ def executar_instancia(tarefa):
         fechamento = dict(hash_resumo=hash_arquivo(dir_run/"resumo.json"),
                           gravacao_s=clock()-escrita, tempo_total_s=clock()-inicio_rodada)
         salvar(dir_run / "concluida.json", fechamento)
+        print(f"Concluída {nome} {numero}/{len(grade)}: custo={resumo['Best']} | {dir_run / 'resumo.json'}",
+              flush=True)
         resumo.update(fechamento)
         linhas.append(resumo)
     return linhas
@@ -206,7 +208,7 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
     if jobs < 1 or not 0 < rho <= 1 or (segundos is not None and not 0 < segundos < float("inf")):
         raise ValueError("Concorrência, evaporação ou tempo inválido")
     reais = sorted((RAIZ/"instancias/reais").glob("I_*.txt"),
-                   key=lambda p: int(p.stem[2:]), reverse=True)
+                   key=lambda p: int(p.stem[2:]))
     if not instancias and protocolo in ("calibracao", "colonia"):
         instancias = REFERENCIAS
     fontes = {p.stem:p for p in reais}
@@ -215,7 +217,7 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
         if set(instancias) - fontes.keys():
             raise ValueError("Instância desconhecida")
         arquivos = sorted((fontes[n] for n in set(instancias)),
-                          key=lambda p: 0 if p.stem=="toy" else int(p.stem[2:]), reverse=True)
+                          key=lambda p: 0 if p.stem=="toy" else int(p.stem[2:]))
     else:
         arquivos = reais
     usa_parametros = protocolo in ("grade", "colonia")
@@ -225,6 +227,10 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
         raise ValueError("--parametros é usado apenas nos protocolos grade e colonia")
     efetivos = parametros_por_instancia(parametros, fontes, arquivos) if parametros else {}
     oficial = arquivos == reais and segundos is None and protocolo in ("grade","fixo")
+    fila = arquivos
+    if oficial:
+        # Resultados iniciais da menor, enquanto as maiores já ocupam o restante do pool.
+        fila = arquivos[:1] + arquivos[:0:-1]
     manifesto = dict(protocolo=protocolo, jobs=jobs, rho=rho, segundos=segundos, parametros=efetivos,
                      instancias={p.stem:hash_arquivo(p) for p in arquivos}, versao=versao(),
                      plataforma=platform.platform(), cpu=platform.processor(),
@@ -234,8 +240,9 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
     destino.mkdir(parents=True, exist_ok=True)
     with exclusividade(destino):
         salvar(destino/"manifesto.json", manifesto)
+        print(f"Saída da campanha: {destino}", flush=True)
         tarefas = [(p, destino, protocolo, rho, segundos, jobs, manifesto["versao"], retomar, efetivos.get(p.stem))
-                   for p in arquivos]
+                   for p in fila]
         with ProcessPoolExecutor(max_workers=min(jobs,len(tarefas))) as pool:
             resultados = [r for grupo in pool.map(executar_instancia, tarefas) for r in grupo]
         df, resumo = tabelas(resultados)

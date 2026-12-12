@@ -91,8 +91,15 @@ rodadas de uma instância. Consulte `comparacao_pares.csv` na pasta da campanha
 para ler a média por par; o resumo geral mistura os cinco pares.
 
 Em [saida_aco/](saida_aco/), pilotos ficam separados das campanhas completas.
-Cada rodada salva solução esparsa em base zero, trajetória de melhoras, chave
-de reprodução e tempos. A retomada confere o resumo e revalida a solução;
+Na campanha oficial, a menor instância entra primeiro, seguida das demais
+em ordem decrescente. Com quatro processos, as primeiras são I_50, I_1000,
+I_900 e I_800. Quando um processo termina as rodadas de uma instância, pega
+a maior que ainda está na fila. Os pilotos mantêm a ordem crescente.
+O terminal imprime a pasta da campanha no início e o caminho do resumo ao
+final de cada rodada. Em `<instância>/rodada_NN/`, `resumo.json` contém
+custo, trajetória e tempos, `solucao.json` registra a solução esparsa em
+base zero e `concluida.json` confirma a gravação. Os CSVs consolidados só
+são publicados ao fim. A retomada confere o resumo e revalida a solução;
 rodadas interrompidas recomeçam com a mesma semente. Os CSVs na raiz são
 substituídos só depois de concluir a campanha oficial. A métrica de gravação
 inclui solução e resumo, excluindo a escrita do pequeno marcador final.
