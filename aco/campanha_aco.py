@@ -27,6 +27,7 @@ SAIDA = RAIZ / "saida_aco"
 REFERENCIAS = ("I_50", "I_400", "I_1000")
 PARES = ((0.5, 1), (1, 0.5), (1, 1), (2, 1), (1, 2))
 LIMITE_COLONIA = 24
+PARES_FEROMONIO = ((1, 1), (0.1, 1), (10, 1), (1, 0.01), (1, 100))
 
 
 def numero_clientes(arquivo):
@@ -139,6 +140,11 @@ def executar_instancia(tarefa):
         tamanhos = (6, 12, 18) if nome == "I_50" else (6, 12, 18, 24)
         grade = [(s, replace(configs[0], rho=parametros["rho"], colonia=tamanho))
                  for tamanho in tamanhos for s in (101, 102)]
+    elif protocolo == "feromonio":
+        orcamento = limite if limite is not None else (60 if nome == "I_1000" else 30)
+        base = replace(configs[0], alfa=1, beta=2, **parametros)
+        grade = [(s, replace(base, q=q, tau0=tau0))
+                 for q, tau0 in PARES_FEROMONIO for s in (201, 202)]
     elif protocolo == "escala":
         grade = [(101, configs[1])]
     elif protocolo == "fixo":
@@ -203,13 +209,13 @@ def tabelas(resultados):
 
 def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
              retomar=True, saida=SAIDA, parametros=None):
-    if protocolo not in ("grade", "fixo", "calibracao", "escala", "colonia"):
+    if protocolo not in ("grade", "fixo", "calibracao", "escala", "colonia", "feromonio"):
         raise ValueError("Protocolo desconhecido")
     if jobs < 1 or not 0 < rho <= 1 or (segundos is not None and not 0 < segundos < float("inf")):
         raise ValueError("Concorrência, evaporação ou tempo inválido")
     reais = sorted((RAIZ/"instancias/reais").glob("I_*.txt"),
                    key=lambda p: int(p.stem[2:]))
-    if not instancias and protocolo in ("calibracao", "colonia"):
+    if not instancias and protocolo in ("calibracao", "colonia", "feromonio"):
         instancias = REFERENCIAS
     fontes = {p.stem:p for p in reais}
     fontes["toy"] = RAIZ/"instancias/toy/toy.txt"
@@ -220,11 +226,11 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
                           key=lambda p: 0 if p.stem=="toy" else int(p.stem[2:]))
     else:
         arquivos = reais
-    usa_parametros = protocolo in ("grade", "colonia")
+    usa_parametros = protocolo in ("grade", "colonia", "feromonio")
     if usa_parametros and parametros is None:
         raise ValueError(f"O protocolo {protocolo} exige --parametros com as referências calibradas")
     if not usa_parametros and parametros is not None:
-        raise ValueError("--parametros é usado apenas nos protocolos grade e colonia")
+        raise ValueError("--parametros é usado apenas nos protocolos grade, colonia e feromonio")
     efetivos = parametros_por_instancia(parametros, fontes, arquivos) if parametros else {}
     oficial = arquivos == reais and segundos is None and protocolo in ("grade","fixo")
     fila = arquivos
@@ -236,7 +242,8 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
                      plataforma=platform.platform(), cpu=platform.processor(),
                      python=platform.python_version())
     identidade = sha256(json.dumps(manifesto, sort_keys=True).encode()).hexdigest()[:16]
-    destino = Path(saida) / ("campanhas" if oficial else "pilotos") / identidade
+    pasta_campanhas = {"feromonio": "campanhas/complementar_feromonio"}
+    destino = Path(saida) / pasta_campanhas.get(protocolo, "campanhas" if oficial else "pilotos") / identidade
     destino.mkdir(parents=True, exist_ok=True)
     with exclusividade(destino):
         salvar(destino/"manifesto.json", manifesto)
@@ -247,14 +254,15 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
             resultados = [r for grupo in pool.map(executar_instancia, tarefas) for r in grupo]
         df, resumo = tabelas(resultados)
         grupos = {"calibracao": ["Inst", "rho", "colonia"], "colonia": ["Inst", "rho", "colonia"],
-                  "grade": ["Inst", "alfa", "beta"]}
+                  "grade": ["Inst", "alfa", "beta"], "feromonio": ["Inst", "q", "tau0"]}
         if protocolo in grupos:
             comparacao = df.groupby(grupos[protocolo], sort=False).agg(
                 rodadas=("Custo final", "size"), melhor=("Custo final", "min"),
                 media=("Custo final", "mean"), desvio=("Custo final", "std"),
                 geracoes_medias=("Gerações", "mean"), avaliacoes_s_media=("avaliacoes_s", "mean"),
                 primeira_atualizacao_media_s=("primeira_atualizacao_s", "mean")).reset_index()
-            nome = "comparacao_pares.csv" if protocolo == "grade" else "comparacao_calibracao.csv"
+            nomes = {"grade": "comparacao_pares.csv", "feromonio": "comparacao_feromonio.csv"}
+            nome = nomes.get(protocolo, "comparacao_calibracao.csv")
             atomico(destino/nome, comparacao.to_csv(index=False))
         for pasta in ([destino, Path(saida)] if oficial else [destino]):
             atomico(pasta/"resultados_rodadas.csv", df.to_csv(index=False))
@@ -264,11 +272,12 @@ def campanha(protocolo="grade", instancias=None, jobs=4, rho=0.5, segundos=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--protocolo", choices=["grade","fixo","calibracao","escala","colonia"], default="grade")
+    parser.add_argument("--protocolo", choices=["grade","fixo","calibracao","escala","colonia","feromonio"],
+                        default="grade")
     parser.add_argument("--instancias", nargs="+")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--rho", type=float, default=0.5)
-    parser.add_argument("--parametros", type=Path, help="JSON de referências para grade ou colonia")
+    parser.add_argument("--parametros", type=Path, help="JSON de referências para grade, colonia ou feromonio")
     parser.add_argument("--segundos", type=float, help="Orçamento de piloto; nunca publica como oficial")
     parser.add_argument("--retomar", action="store_true", default=True, help="Pula resultados íntegros (padrão)")
     print(campanha(**vars(parser.parse_args())))
